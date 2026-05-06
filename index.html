@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dhi Face ID — Identifikasi & Klasifikasi Wajah</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080809;--s1:#111114;--s2:#18181c;--s3:#222227;--s4:#2c2c33;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);--border3:rgba(255,255,255,0.2);
+  --gold:#c9a96e;--gold2:#e8d5b0;--gold-bg:rgba(201,169,110,0.08);--gold-bg2:rgba(201,169,110,0.15);
+  --text:#f2f2f0;--text2:#9b9b9e;--text3:#4a4a52;
+  --green:#4ade80;--red:#f87171;--blue:#60a5fa;--purple:#a78bfa;--orange:#fb923c;
+  --radius:14px;--radius-sm:8px;
+}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-weight:300;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;top:-30vh;left:50%;transform:translateX(-50%);width:60vw;height:60vw;background:radial-gradient(circle,rgba(201,169,110,0.04) 0%,transparent 70%);pointer-events:none;z-index:0}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--s4);border-radius:99px}
+
+/* HEADER */
+header{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);background:rgba(8,8,9,0.92);backdrop-filter:blur(20px)}
+.logo{display:flex;align-items:center;gap:14px}
+.logo-mark{width:34px;height:34px;border:1px solid var(--gold);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1.1rem;color:var(--gold);font-style:italic}
+.logo-name{display:flex;flex-direction:column;gap:1px}
+.logo-title{font-size:0.9rem;font-weight:400;letter-spacing:0.06em}
+.logo-sub{font-size:0.58rem;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);font-weight:300}
+.header-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.status-pill{display:flex;align-items:center;gap:7px;font-size:0.7rem;color:var(--text3);background:var(--s1);border:1px solid var(--border);border-radius:99px;padding:5px 12px;white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--text3);flex-shrink:0}
+.dot.loading{background:var(--gold);animation:blink 1.2s ease-in-out infinite}
+.dot.ready{background:var(--green);box-shadow:0 0 6px rgba(74,222,128,0.6)}
+.dot.error{background:var(--red)}
+.dot.connected{background:var(--blue);box-shadow:0 0 6px rgba(96,165,250,0.6)}
+
+/* HERO */
+.hero{position:relative;z-index:1;text-align:center;padding:3rem 2rem 2.5rem;border-bottom:1px solid var(--border)}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(201,169,110,0.3);border-radius:99px;padding:5px 16px;font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);margin-bottom:1.25rem}
+.hero-badge-dot{width:5px;height:5px;border-radius:50%;background:var(--gold);animation:blink 2s ease-in-out infinite}
+.hero-title{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,4.5vw,3.2rem);font-weight:300;line-height:1.1;letter-spacing:-0.01em;margin-bottom:0.85rem}
+.hero-title em{color:var(--gold);font-style:italic}
+.hero-desc{font-size:0.88rem;color:var(--text2);max-width:540px;margin:0 auto;line-height:1.75}
+
+/* STATS */
+.stats-row{position:relative;z-index:1;display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--border)}
+.stat-item{padding:1rem 1.25rem;border-right:1px solid var(--border);text-align:center}
+.stat-item:last-child{border-right:none}
+.stat-num{font-family:'Cormorant Garamond',serif;font-size:1.9rem;font-weight:300;color:var(--gold);line-height:1}
+.stat-lbl{font-size:0.6rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text3);margin-top:4px}
+
+/* NAV */
+.nav{position:relative;z-index:1;display:flex;border-bottom:1px solid var(--border);padding:0 1.5rem;overflow-x:auto;gap:2px}
+.nav-btn{padding:0.9rem 1.1rem;border:none;background:none;color:var(--text3);font-family:'DM Sans',sans-serif;font-size:0.8rem;font-weight:300;letter-spacing:0.04em;cursor:pointer;position:relative;white-space:nowrap;transition:color 0.2s;display:flex;align-items:center;gap:6px}
+.nav-btn::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:var(--gold);transform:scaleX(0);transition:transform 0.2s}
+.nav-btn.active{color:var(--text)}
+.nav-btn.active::after{transform:scaleX(1)}
+.nav-btn:hover:not(.active){color:var(--text2)}
+.nav-badge{display:inline-flex;align-items:center;justify-content:center;padding:1px 6px;border-radius:99px;background:var(--red);color:#fff;font-size:0.52rem;font-weight:500}
+.nav-badge-new{background:var(--gold);color:#08080a}
+
+/* CONTENT */
+.content{position:relative;z-index:1;max-width:1140px;margin:0 auto;padding:2rem 1.5rem}
+.panel{display:none}
+.panel.active{display:block;animation:fadeUp 0.3s ease}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem}
+@media(max-width:720px){.grid-2{grid-template-columns:1fr}}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.25rem}
+@media(max-width:900px){.grid-3{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.grid-3{grid-template-columns:1fr}}
+
+/* CARDS */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);padding:1.75rem}
+.card-label{font-size:0.6rem;letter-spacing:0.22em;text-transform:uppercase;color:var(--gold);margin-bottom:1.25rem;font-weight:400}
+.card-title{font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:300;margin-bottom:0.5rem}
+.card-desc{font-size:0.8rem;color:var(--text2);line-height:1.6}
+
+/* DRIVE CONNECT */
+.drive-connect-card{background:linear-gradient(135deg,rgba(96,165,250,0.06),rgba(201,169,110,0.04));border:1px solid rgba(96,165,250,0.18);border-radius:var(--radius);padding:2rem;text-align:center}
+.drive-icon{width:52px;height:52px;margin:0 auto 1rem;background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.2);border-radius:12px;display:flex;align-items:center;justify-content:center}
+.drive-connect-title{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:300;margin-bottom:0.5rem}
+.drive-connect-desc{font-size:0.8rem;color:var(--text2);margin-bottom:1.5rem;line-height:1.6}
+
+/* SETUP NOTICE */
+.setup-notice{background:rgba(167,139,250,0.06);border:1px solid rgba(167,139,250,0.2);border-radius:var(--radius-sm);padding:1.1rem 1.25rem;margin-bottom:1.25rem;font-size:0.78rem;color:var(--text2);line-height:1.8}
+.setup-notice strong{color:var(--purple);font-weight:400}
+.setup-notice code{background:var(--s3);padding:1px 6px;border-radius:4px;font-family:monospace;font-size:0.73rem;color:var(--gold)}
+.setup-steps{margin-top:0.75rem;padding-left:1rem;list-style:decimal;display:flex;flex-direction:column;gap:0.35rem}
+
+/* FOLDER SELECT */
+.folder-select{display:flex;align-items:center;gap:10px;background:var(--s2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:0.75rem 1rem;margin-bottom:1rem}
+.folder-select svg{color:var(--blue);flex-shrink:0;width:16px;height:16px}
+.folder-select span{font-size:0.83rem;color:var(--text2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* DROP ZONE */
+.drop-zone{position:relative;border:1px dashed var(--border2);border-radius:var(--radius-sm);padding:2.5rem 1.5rem;text-align:center;cursor:pointer;transition:all 0.2s;background:var(--gold-bg);overflow:hidden}
+.drop-zone:hover,.drop-zone.over{border-color:var(--gold);background:var(--gold-bg2)}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.drop-icon{width:48px;height:48px;border:1px solid var(--border2);border-radius:10px;margin:0 auto 1rem;display:flex;align-items:center;justify-content:center;color:var(--gold)}
+.drop-icon svg{width:22px;height:22px}
+.drop-title{font-size:0.88rem;color:var(--text);margin-bottom:4px}
+.drop-sub{font-size:0.73rem;color:var(--text3)}
+
+/* IMG BOX */
+.img-box{position:relative;border-radius:var(--radius-sm);overflow:hidden;background:var(--s2);min-height:180px;display:flex;align-items:center;justify-content:center}
+.img-box img{width:100%;display:block;max-height:340px;object-fit:contain}
+.img-box canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.overlay{position:absolute;inset:0;background:rgba(8,8,9,0.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:5;border-radius:var(--radius-sm)}
+.spinner{width:30px;height:30px;border:2px solid var(--border2);border-top-color:var(--gold);border-radius:50%;animation:spin 0.75s linear infinite}
+.overlay span{font-size:0.72rem;color:var(--text2)}
+
+/* PROGRESS */
+.scan-progress{background:var(--s2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1.25rem;margin-bottom:1rem}
+.scan-progress-label{font-size:0.72rem;color:var(--text2);margin-bottom:8px;display:flex;justify-content:space-between}
+.progress-track{height:4px;background:var(--s4);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--gold),#e8b86d);border-radius:99px;transition:width 0.4s ease}
+.scan-log{font-size:0.68rem;color:var(--text3);margin-top:8px;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* FORM */
+.field{margin-bottom:0.9rem}
+.field label{display:block;font-size:0.7rem;color:var(--text2);margin-bottom:6px;letter-spacing:0.04em}
+.field input,.field select{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.62rem 0.9rem;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.85rem;font-weight:300;outline:none;transition:border-color 0.2s}
+.field input:focus{border-color:var(--gold)}
+.field input::placeholder{color:var(--text3)}
+.field select option{background:var(--s2)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:0.72rem 1.4rem;border-radius:var(--radius-sm);border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.83rem;font-weight:400;letter-spacing:0.04em;transition:all 0.18s}
+.btn-primary{background:var(--gold);color:#08080a}
+.btn-primary:hover{background:#d4b47c;transform:translateY(-1px)}
+.btn-primary:disabled{opacity:0.35;cursor:not-allowed;transform:none}
+.btn-blue{background:rgba(96,165,250,0.12);color:var(--blue);border:1px solid rgba(96,165,250,0.22)}
+.btn-blue:hover:not(:disabled){background:rgba(96,165,250,0.2);transform:translateY(-1px)}
+.btn-blue:disabled{opacity:0.35;cursor:not-allowed}
+.btn-purple{background:rgba(167,139,250,0.12);color:var(--purple);border:1px solid rgba(167,139,250,0.22)}
+.btn-purple:hover:not(:disabled){background:rgba(167,139,250,0.2);transform:translateY(-1px)}
+.btn-purple:disabled{opacity:0.35;cursor:not-allowed}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2)}
+.btn-ghost:hover{color:var(--text);border-color:var(--border3);background:var(--s2)}
+.btn-danger{background:rgba(248,113,113,0.1);color:var(--red);border:1px solid rgba(248,113,113,0.18)}
+.btn-danger:hover{background:rgba(248,113,113,0.18)}
+.btn+.btn{margin-top:0.6rem}
+.btn-sm{padding:0.45rem 0.9rem;font-size:0.75rem;width:auto}
+
+/* MATCH CARDS */
+.face-status{font-size:0.75rem;margin-top:0.6rem;line-height:1.4}
+.results{display:flex;flex-direction:column;gap:10px}
+.match-card{background:var(--s2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem 1.1rem;animation:fadeUp 0.3s ease;transition:border-color 0.2s}
+.match-card:hover{border-color:var(--border2)}
+.match-head{display:flex;align-items:center;gap:12px;margin-bottom:0.85rem}
+.match-avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1.5px solid var(--gold)}
+.match-avatar-ph{width:46px;height:46px;border-radius:50%;flex-shrink:0;background:var(--s3);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1.15rem;color:var(--gold)}
+.match-info{flex:1;min-width:0}
+.match-name{font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:300;line-height:1.1}
+.match-meta{font-size:0.7rem;color:var(--text3);margin-top:3px}
+.badge{font-size:0.58rem;letter-spacing:0.1em;text-transform:uppercase;padding:3px 9px;border-radius:99px;flex-shrink:0;font-weight:400}
+.badge-high{background:rgba(74,222,128,0.12);color:var(--green);border:1px solid rgba(74,222,128,0.2)}
+.badge-mid{background:rgba(201,169,110,0.12);color:var(--gold);border:1px solid rgba(201,169,110,0.2)}
+.badge-low{background:rgba(248,113,113,0.12);color:var(--red);border:1px solid rgba(248,113,113,0.2)}
+.badge-unknown{background:var(--s3);color:var(--text3);border:1px solid var(--border)}
+.badge-cluster{background:rgba(167,139,250,0.12);color:var(--purple);border:1px solid rgba(167,139,250,0.2)}
+.bar-wrap{display:flex;align-items:center;gap:10px}
+.bar-track{flex:1;height:3px;background:var(--s4);border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;border-radius:99px;background:var(--gold);transition:width 0.6s cubic-bezier(0.25,1,0.5,1)}
+.bar-pct{font-size:0.78rem;color:var(--gold2);min-width:36px;text-align:right}
+
+/* CLIENT GROUP (scan results) */
+.client-group{background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;margin-bottom:1.25rem;animation:fadeUp 0.3s ease}
+.client-group-header{display:flex;align-items:center;gap:12px;margin-bottom:1.25rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+.client-group-avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;border:1.5px solid var(--gold);flex-shrink:0}
+.client-group-avatar-ph{width:42px;height:42px;border-radius:50%;background:var(--s3);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1.1rem;color:var(--gold);flex-shrink:0}
+.client-group-info{flex:1}
+.client-group-name{font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:300}
+.client-group-meta{font-size:0.7rem;color:var(--text3);margin-top:2px}
+.client-group-count{font-size:0.7rem;color:var(--blue);background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.2);border-radius:99px;padding:3px 10px;flex-shrink:0}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px}
+.photo-thumb{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;cursor:pointer;border:1px solid var(--border);transition:all 0.2s}
+.photo-thumb:hover{border-color:var(--gold);transform:scale(1.04)}
+.photo-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-thumb-error{width:100%;height:100%;background:var(--s3);display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:0.58rem;text-align:center;padding:4px}
+.photo-conf{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(8,8,9,0.9));padding:3px 4px 2px;font-size:0.56rem;color:var(--gold2);text-align:right}
+.photo-name{position:absolute;top:2px;left:2px;right:2px;background:rgba(8,8,9,0.75);border-radius:3px;padding:1px 3px;font-size:0.5rem;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* CLIENT LIST (manage) */
+.client-list{display:flex;flex-direction:column;gap:8px}
+.client-row{display:flex;align-items:center;gap:12px;background:var(--s2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.7rem 1rem;transition:border-color 0.2s}
+.client-row:hover{border-color:var(--border2)}
+.client-thumb{width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1px solid var(--border2)}
+.client-thumb-ph{width:36px;height:36px;border-radius:50%;background:var(--s3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:1rem;color:var(--gold);flex-shrink:0}
+.client-details{flex:1;min-width:0}
+.client-name{font-size:0.85rem;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.client-sub{font-size:0.68rem;color:var(--text3);margin-top:2px}
+.del-btn{background:none;border:none;cursor:pointer;color:var(--text3);font-size:0.75rem;padding:5px 8px;border-radius:6px;transition:all 0.2s;flex-shrink:0}
+.del-btn:hover{color:var(--red);background:rgba(248,113,113,0.1)}
+
+/* CLUSTER CARDS (auto-cluster tab) */
+.cluster-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;animation:fadeUp 0.3s ease;transition:border-color 0.2s}
+.cluster-card:hover{border-color:var(--border2)}
+.cluster-card.saved{border-color:rgba(74,222,128,0.3)}
+.cluster-face-strip{display:flex;gap:6px;margin-bottom:1.1rem;flex-wrap:wrap}
+.cluster-face{width:52px;height:52px;border-radius:50%;overflow:hidden;border:2px solid var(--border2);flex-shrink:0;position:relative}
+.cluster-face img{width:100%;height:100%;object-fit:cover;display:block}
+.cluster-face-more{background:var(--s3);display:flex;align-items:center;justify-content:center;font-size:0.65rem;color:var(--text2)}
+.cluster-photos-row{display:flex;gap:5px;margin-bottom:1rem;overflow:hidden}
+.cluster-mini-thumb{width:54px;height:54px;border-radius:5px;overflow:hidden;flex-shrink:0;border:1px solid var(--border);cursor:pointer;transition:all 0.2s}
+.cluster-mini-thumb:hover{border-color:var(--gold)}
+.cluster-mini-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.cluster-name-row{display:flex;gap:8px;align-items:center}
+.cluster-name-row input{flex:1;background:var(--s2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.5rem 0.75rem;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.82rem;font-weight:300;outline:none;transition:border-color 0.2s}
+.cluster-name-row input:focus{border-color:var(--gold)}
+.cluster-name-row input::placeholder{color:var(--text3)}
+.cluster-saved-badge{font-size:0.65rem;color:var(--green);display:flex;align-items:center;gap:5px;padding:0.4rem 0;white-space:nowrap}
+
+/* MISC */
+.sep{height:1px;background:var(--border);margin:1.1rem 0}
+.empty{text-align:center;padding:3rem 1rem;color:var(--text3);font-size:0.82rem;line-height:1.7}
+.empty-icon{font-size:1.8rem;margin-bottom:0.75rem;opacity:0.3}
+.hint{font-size:0.72rem;color:var(--text3);text-align:center;line-height:1.5;margin-top:0.6rem}
+.sec-label{font-size:0.6rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--text3);margin-bottom:0.75rem;font-weight:400}
+.info-box{background:rgba(96,165,250,0.06);border:1px solid rgba(96,165,250,0.15);border-radius:var(--radius-sm);padding:0.85rem 1rem;font-size:0.78rem;color:var(--text2);line-height:1.6}
+.info-box strong{color:var(--blue);font-weight:400}
+.success-box{background:rgba(74,222,128,0.06);border:1px solid rgba(74,222,128,0.15);border-radius:var(--radius-sm);padding:0.85rem 1rem;font-size:0.78rem;color:var(--text2);line-height:1.6}
+.success-box strong{color:var(--green);font-weight:400}
+.warn-box{background:rgba(251,146,60,0.06);border:1px solid rgba(251,146,60,0.2);border-radius:var(--radius-sm);padding:0.85rem 1rem;font-size:0.78rem;color:var(--text2);line-height:1.6}
+.warn-box strong{color:var(--orange);font-weight:400}
+
+/* TOASTS */
+.toasts{position:fixed;bottom:1.5rem;right:1.5rem;display:flex;flex-direction:column;gap:8px;z-index:999;pointer-events:none}
+.toast{display:flex;align-items:center;gap:9px;background:var(--s2);border:1px solid var(--border2);border-radius:10px;padding:0.7rem 1rem;font-size:0.78rem;min-width:200px;pointer-events:all;animation:slideIn 0.25s ease}
+.toast-ok{border-color:rgba(74,222,128,0.25)}
+.toast-err{border-color:rgba(248,113,113,0.25)}
+.t-icon{font-size:0.85rem;flex-shrink:0}
+
+/* LIGHTBOX */
+.lightbox{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.94);display:none;align-items:center;justify-content:center;cursor:zoom-out;padding:1rem}
+.lightbox.open{display:flex}
+.lightbox img{max-width:90vw;max-height:88vh;object-fit:contain;border-radius:8px;box-shadow:0 0 60px rgba(0,0,0,0.8)}
+.lb-info{position:absolute;bottom:1.5rem;left:50%;transform:translateX(-50%);background:rgba(17,17,20,0.95);border:1px solid var(--border2);border-radius:10px;padding:0.6rem 1.2rem;font-size:0.78rem;color:var(--text2);white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+
+/* SUBFOLDER TOGGLE */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:0.6rem 0;margin-bottom:0.75rem}
+.toggle-label{font-size:0.78rem;color:var(--text2)}
+.toggle{position:relative;width:36px;height:20px;cursor:pointer;flex-shrink:0}
+.toggle input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer}
+.toggle-track{position:absolute;inset:0;background:var(--s4);border-radius:99px;border:1px solid var(--border2);transition:all 0.2s}
+.toggle input:checked + .toggle-track{background:rgba(201,169,110,0.3);border-color:var(--gold)}
+.toggle-thumb{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--text3);transition:all 0.2s;pointer-events:none}
+.toggle input:checked ~ .toggle-thumb{left:18px;background:var(--gold)}
+
+/* CLUSTER GRID */
+.cluster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.25rem}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.25}}
+@keyframes slideIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}
+
+/* RESPONSIVE */
+@media(max-width:640px){
+  .stats-row{grid-template-columns:repeat(3,1fr)}
+  .stat-item:nth-child(4),.stat-item:nth-child(5){border-top:1px solid var(--border)}
+  .stat-item:nth-child(3){border-right:none}
+  .header-right{gap:4px}
+  .status-pill{padding:4px 8px;font-size:0.62rem}
+  header{padding:0.9rem 1rem}
+  .content{padding:1.5rem 1rem}
+}
+@media(max-width:480px){
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .stat-item:nth-child(2){border-right:none}
+  .stat-item:nth-child(3){border-top:1px solid var(--border);border-right:1px solid var(--border)}
+  .stat-item:nth-child(5){border-right:none}
+  .cluster-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">d</div>
+    <div class="logo-name">
+      <span class="logo-title">Dhi Face ID</span>
+      <span class="logo-sub">Face Intelligence System</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status-pill" id="driveStatus">
+      <div class="dot" id="driveDot"></div>
+      <span id="driveText">Google Drive</span>
+    </div>
+    <div class="status-pill">
+      <div class="dot loading" id="aiDot"></div>
+      <span id="aiText">Memuat AI...</span>
+    </div>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="hero-badge"><div class="hero-badge-dot"></div>Powered by face-api.js · TensorFlow.js</div>
+  <h1 class="hero-title">Klasifikasi Wajah<br><em>Otomatis dari Google Drive</em></h1>
+  <p class="hero-desc">Daftarkan wajah klien lalu scan folder Drive — atau biarkan AI mengelompokkan wajah sendiri tanpa perlu registrasi terlebih dahulu, seperti Google Foto.</p>
+</div>
+
+<div class="stats-row">
+  <div class="stat-item"><div class="stat-num" id="sClients">0</div><div class="stat-lbl">Klien Terdaftar</div></div>
+  <div class="stat-item"><div class="stat-num" id="sClusters">0</div><div class="stat-lbl">Cluster Wajah</div></div>
+  <div class="stat-item"><div class="stat-num" id="sScans">0</div><div class="stat-lbl">Identifikasi</div></div>
+  <div class="stat-item"><div class="stat-num" id="sDrivePhotos">0</div><div class="stat-lbl">Foto Diproses</div></div>
+  <div class="stat-item"><div class="stat-num" id="sAcc">&#8212;</div><div class="stat-lbl">Akurasi</div></div>
+</div>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="goTab('register',this)">Daftarkan Klien</button>
+  <button class="nav-btn" onclick="goTab('identify',this)">Identifikasi Foto</button>
+  <button class="nav-btn" onclick="goTab('drive',this)">
+    Scan Drive
+    <span class="nav-badge" id="driveBadge" style="display:none">!</span>
+  </button>
+  <button class="nav-btn" onclick="goTab('cluster',this)">
+    Auto-Cluster
+    <span class="nav-badge nav-badge-new">Baru</span>
+  </button>
+  <button class="nav-btn" onclick="goTab('manage',this)">Kelola Database</button>
+</nav>
+
+<div class="content">
+
+  <div class="panel active" id="tab-register">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-label">Langkah 1</div>
+        <div class="card-title">Upload Foto Klien</div>
+        <div class="card-desc" style="margin-bottom:1.25rem">Pastikan wajah menghadap kamera, pencahayaan cukup, tidak terhalang.</div>
+        <div class="drop-zone" id="regZone">
+          <input type="file" accept="image/*" id="regInput" onchange="onRegFile(event)">
+          <div class="drop-icon"><svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg></div>
+          <div class="drop-title">Pilih atau drag foto klien</div>
+          <div class="drop-sub">JPG, PNG, WEBP &middot; Sebaiknya satu wajah per foto</div>
+        </div>
+        <div id="regPreviewSection" style="display:none;margin-top:1rem">
+          <div class="img-box" id="regImgBox">
+            <div class="overlay" id="regOverlay" style="display:none"><div class="spinner"></div><span>Mendeteksi wajah...</span></div>
+          </div>
+          <div class="face-status" id="regStatus"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label">Langkah 2</div>
+        <div class="card-title">Data Klien</div>
+        <div class="card-desc" style="margin-bottom:1.25rem">Lengkapi informasi klien sebelum menyimpan ke database.</div>
+        <div class="field"><label>Nama Lengkap *</label><input type="text" id="fName" placeholder="Contoh: Dhika Syifaul Umam"></div>
+        <div class="field"><label>Kode Proyek / PIN</label><input type="text" id="fProject" placeholder="Contoh: WEDDING-2026-DH"></div>
+        <div class="field"><label>No. WhatsApp</label><input type="text" id="fPhone" placeholder="Contoh: 08123456789"></div>
+        <div class="field"><label>Catatan</label><input type="text" id="fNote" placeholder="Contoh: Klien VIP, pre-wedding"></div>
+        <div class="sep"></div>
+        <button class="btn btn-primary" id="btnSave" onclick="saveClient()" disabled>
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+          Simpan ke Database
+        </button>
+        <p class="hint" id="regHint">Upload foto terlebih dahulu.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="tab-identify">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-label">Upload Foto</div>
+        <div class="card-title">Foto untuk Diidentifikasi</div>
+        <div class="card-desc" style="margin-bottom:1.25rem">Bisa berisi satu atau beberapa wajah &mdash; semua dicocokkan dengan database klien.</div>
+        <div class="drop-zone" id="idZone">
+          <input type="file" accept="image/*" id="idInput" onchange="onIdFile(event)">
+          <div class="drop-icon"><svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 15.803M15.803 15.803L21 21"/></svg></div>
+          <div class="drop-title">Pilih atau drag foto</div>
+          <div class="drop-sub">Cocokkan dengan semua klien terdaftar</div>
+        </div>
+        <div id="idPreviewSection" style="display:none;margin-top:1rem">
+          <div class="img-box" id="idImgBox">
+            <div class="overlay" id="idOverlay" style="display:none"><div class="spinner"></div><span>Mengidentifikasi wajah...</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label">Hasil Identifikasi</div>
+        <div id="idResults"><div class="empty"><div class="empty-icon">&#9711;</div>Upload foto untuk memulai identifikasi.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="tab-drive">
+    <div id="driveSetupNotice" style="display:none;margin-bottom:1.25rem">
+      <div class="setup-notice">
+        <strong>&#9881; Setup Google API Diperlukan</strong><br>
+        Isi <code>GOOGLE_CLIENT_ID</code> dan <code>GOOGLE_API_KEY</code> di bagian CONFIG dalam kode HTML ini.<br><br>
+        <strong>Cara mendapatkannya:</strong>
+        <ol class="setup-steps">
+          <li>Buka <strong>console.cloud.google.com</strong> → buat project baru</li>
+          <li>Aktifkan <strong>Google Drive API</strong> dan <strong>Google Picker API</strong></li>
+          <li>Buat <strong>OAuth 2.0 Client ID</strong> (Web Application) → daftarkan origin domain</li>
+          <li>Buat <strong>API Key</strong> → batasi ke Picker API saja</li>
+          <li>Tempel nilai di variabel <code>GOOGLE_CLIENT_ID</code> dan <code>GOOGLE_API_KEY</code></li>
+        </ol>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div>
+        <div class="drive-connect-card" id="driveConnectCard">
+          <div class="drive-icon">
+            <svg width="26" height="22" viewBox="0 0 87.3 78" fill="none">
+              <path d="M6.6 66.85l3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3L27.5 53H0c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
+              <path d="M43.65 25L29.9 0c-1.35.8-2.5 1.9-3.3 3.3L1.2 48.5c-.8 1.4-1.2 2.95-1.2 4.5h27.5z" fill="#00ac47"/>
+              <path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.65z" fill="#ea4335"/>
+              <path d="M43.65 25L57.4 0H29.9z" fill="#00832d"/>
+              <path d="M59.8 53H27.5L13.75 76.8h59.8z" fill="#2684fc"/>
+              <path d="M73.4 26.35c-.8-1.4-1.95-2.5-3.3-3.3L57.4 0H29.9l13.75 25H87.3c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
+            </svg>
+          </div>
+          <div class="drive-connect-title">Hubungkan Google Drive</div>
+          <div class="drive-connect-desc">Login dengan akun Google untuk scan dan klasifikasi foto langsung dari Drive Anda.</div>
+          <button class="btn btn-blue" onclick="connectDrive()" style="width:auto;padding:0.7rem 2rem;margin:0 auto;display:flex">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>
+            Login dengan Google
+          </button>
+        </div>
+        <div id="driveControlPanel" style="display:none;margin-top:1.25rem">
+          <div class="card">
+            <div class="card-label">Kontrol Scan</div>
+            <div class="success-box" style="margin-bottom:1rem"><strong>&#10003; Terhubung</strong> &mdash; Google Drive berhasil tersambung.</div>
+            <div class="folder-select" id="folderDisplay">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"/></svg>
+              <span id="folderName">Belum ada folder dipilih</span>
+            </div>
+            <button class="btn btn-ghost" onclick="openPicker('drive')" style="margin-bottom:0.75rem">
+              <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 016 3.75h3.879a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H18A2.25 2.25 0 0120.25 9v.776"/></svg>
+              Pilih Folder Drive
+            </button>
+            <div class="toggle-row">
+              <span class="toggle-label">Scan subfolder rekursif</span>
+              <label class="toggle"><input type="checkbox" id="scanSubfolders"><span class="toggle-track"></span><span class="toggle-thumb"></span></label>
+            </div>
+            <div class="field">
+              <label>Maksimal foto diproses</label>
+              <select id="maxPhotos">
+                <option value="20">20 foto (cepat)</option>
+                <option value="50">50 foto</option>
+                <option value="100" selected>100 foto</option>
+                <option value="200">200 foto (lambat)</option>
+                <option value="500">500 foto (sangat lambat)</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" id="btnScan" onclick="startDriveScan()" disabled>
+              <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 3.75H6A2.25 2.25 0 003.75 6v1.5M16.5 3.75H18A2.25 2.25 0 0120.25 6v1.5m0 9V18A2.25 2.25 0 0118 20.25h-1.5m-9 0H6A2.25 2.25 0 013.75 18v-1.5M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              Scan &amp; Klasifikasikan Wajah
+            </button>
+            <button class="btn btn-danger" onclick="disconnectDrive()" style="margin-top:0.6rem">Putuskan Koneksi</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div id="scanProgressSection" style="display:none;margin-bottom:1rem">
+          <div class="scan-progress">
+            <div class="scan-progress-label"><span id="scanLabel">Memproses...</span><span id="scanCount"></span></div>
+            <div class="progress-track"><div class="progress-fill" id="scanFill" style="width:0%"></div></div>
+            <div class="scan-log" id="scanLog">Menginisialisasi...</div>
+          </div>
+        </div>
+        <div id="scanResults">
+          <div class="empty"><div class="empty-icon">&#9729;</div>Hubungkan Drive, pilih folder,<br>lalu klik Scan untuk mengklasifikasikan foto otomatis.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="tab-cluster">
+    <div class="grid-2" style="margin-bottom:1.5rem">
+      <div>
+        <div class="drive-connect-card" id="clusterConnectCard">
+          <div class="drive-icon">
+            <svg width="26" height="22" viewBox="0 0 87.3 78" fill="none">
+              <path d="M6.6 66.85l3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3L27.5 53H0c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
+              <path d="M43.65 25L29.9 0c-1.35.8-2.5 1.9-3.3 3.3L1.2 48.5c-.8 1.4-1.2 2.95-1.2 4.5h27.5z" fill="#00ac47"/>
+              <path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.65z" fill="#ea4335"/>
+              <path d="M43.65 25L57.4 0H29.9z" fill="#00832d"/>
+              <path d="M59.8 53H27.5L13.75 76.8h59.8z" fill="#2684fc"/>
+              <path d="M73.4 26.35c-.8-1.4-1.95-2.5-3.3-3.3L57.4 0H29.9l13.75 25H87.3c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/>
+            </svg>
+          </div>
+          <div class="drive-connect-title">Auto-Cluster Wajah</div>
+          <div class="drive-connect-desc">Seperti Google Foto — AI mengelompokkan wajah dari folder Drive secara otomatis tanpa perlu registrasi terlebih dahulu.</div>
+          <button class="btn btn-blue" onclick="connectDrive()" style="width:auto;padding:0.7rem 2rem;margin:0 auto;display:flex">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>
+            Login dengan Google
+          </button>
+        </div>
+        <div id="clusterControlPanel" style="display:none">
+          <div class="card" style="margin-bottom:1.25rem">
+            <div class="card-label">Pengaturan Auto-Cluster</div>
+            <div class="success-box" style="margin-bottom:1rem"><strong>&#10003; Drive Terhubung</strong></div>
+            <div class="folder-select">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:16px;height:16px;color:var(--blue)"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"/></svg>
+              <span id="clusterFolderName">Belum ada folder dipilih</span>
+            </div>
+            <button class="btn btn-ghost" onclick="openPicker('cluster')" style="margin-bottom:0.75rem">
+              <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9.776c.112-.017.227-.026.344-.026h15.812c.117 0 .232.009.344.026m-16.5 0a2.25 2.25 0 00-1.883 2.542l.857 6a2.25 2.25 0 002.227 1.932H19.05a2.25 2.25 0 002.227-1.932l.857-6a2.25 2.25 0 00-1.883-2.542m-16.5 0V6A2.25 2.25 0 016 3.75h3.879a1.5 1.5 0 011.06.44l2.122 2.12a1.5 1.5 0 001.06.44H18A2.25 2.25 0 0120.25 9v.776"/></svg>
+              Pilih Folder Drive
+            </button>
+            <div class="toggle-row">
+              <span class="toggle-label">Scan subfolder rekursif</span>
+              <label class="toggle"><input type="checkbox" id="clusterSubfolders"><span class="toggle-track"></span><span class="toggle-thumb"></span></label>
+            </div>
+            <div class="field">
+              <label>Sensitivitas pengelompokan</label>
+              <select id="clusterThreshold">
+                <option value="0.38">Ketat (wajah sangat mirip)</option>
+                <option value="0.45" selected>Sedang (direkomendasikan)</option>
+                <option value="0.55">Longgar (lebih banyak kelompok)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Maksimal foto diproses</label>
+              <select id="clusterMaxPhotos">
+                <option value="30">30 foto (cepat)</option>
+                <option value="60" selected>60 foto</option>
+                <option value="120">120 foto</option>
+                <option value="250">250 foto (lambat)</option>
+              </select>
+            </div>
+            <button class="btn btn-purple" id="btnCluster" onclick="startAutoCluster()" disabled>
+              <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg>
+              Jalankan Auto-Cluster
+            </button>
+          </div>
+          <div class="card">
+            <div class="card-label">Tentang Fitur Ini</div>
+            <div class="info-box">
+              <strong>&#9733; Cara Kerja Auto-Cluster</strong><br>
+              AI memindai setiap foto, mendeteksi wajah, lalu mengelompokkan wajah yang sama ke dalam satu kartu secara otomatis — tanpa perlu Anda daftarkan siapapun sebelumnya. Mirip fitur "Orang" di Google Foto.
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div id="clusterProgressSection" style="display:none;margin-bottom:1rem">
+          <div class="scan-progress">
+            <div class="scan-progress-label"><span id="clusterLabel">Memproses...</span><span id="clusterCount"></span></div>
+            <div class="progress-track"><div class="progress-fill" id="clusterFill" style="width:0%"></div></div>
+            <div class="scan-log" id="clusterLog">Menginisialisasi...</div>
+          </div>
+        </div>
+        <div id="clusterStats" style="display:none;margin-bottom:1rem">
+          <div class="success-box" id="clusterSummary"></div>
+        </div>
+        <div id="clusterResults">
+          <div class="empty"><div class="empty-icon">&#9884;</div>Hubungkan Drive, pilih folder,<br>lalu jalankan Auto-Cluster untuk mengelompokkan wajah secara otomatis.</div>
+        </div>
+      </div>
+    </div>
+    <div id="clusterGrid" class="cluster-grid" style="display:none"></div>
+  </div>
+
+  <div class="panel" id="tab-manage">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-label">Database Klien</div>
+        <div id="clientListWrap"><div class="empty"><div class="empty-icon">&#9678;</div>Belum ada klien terdaftar.</div></div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:1.25rem">
+          <div class="card-label">Penyimpanan Data</div>
+          <div class="info-box" style="margin-bottom:1rem">
+            <strong>Privasi Terjamin</strong><br>
+            Data wajah &amp; informasi klien tersimpan di <em>browser lokal</em> (localStorage). Tidak ada data yang dikirim ke server.
+          </div>
+          <div class="card-desc">Data tetap ada selama Anda tidak menghapus cache browser.</div>
+        </div>
+        <div class="card">
+          <div class="card-label">Aksi Database</div>
+          <button class="btn btn-ghost" onclick="exportJSON()" style="margin-bottom:0.6rem">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+            Export Backup (JSON)
+          </button>
+          <button class="btn btn-ghost" onclick="document.getElementById('importInput').click()" style="margin-bottom:0.6rem">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M12 3v13.5m0 0l-4.5-4.5M12 16.5l4.5-4.5"/></svg>
+            Import Backup (JSON)
+          </button>
+          <input type="file" id="importInput" accept=".json" style="display:none" onchange="importJSON(event)">
+          <button class="btn btn-danger" onclick="clearAll()">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+            Hapus Semua Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><div class="toasts" id="toasts"></div>
+
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <img id="lbImg" src="" alt="">
+  <div class="lb-info" id="lbInfo"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+<script src="https://apis.google.com/js/api.js" onload="gapiLoaded()" defer></script>
+<script src="https://accounts.google.com/gsi/client" onload="gisLoaded()" defer></script>
+<script>
+/* ============================================================
+   CONFIG — ISI DENGAN CREDENTIALS GOOGLE ANDA
+   ============================================================
+   1. Buka console.cloud.google.com
+   2. Aktifkan Google Drive API & Google Picker API
+   3. Buat OAuth 2.0 Client ID (Web Application)
+   4. Buat API Key → batasi ke Picker API
+   ============================================================ */
+const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID_HERE';
+const GOOGLE_API_KEY   = 'YOUR_GOOGLE_API_KEY_HERE';
+/* ============================================================ */
+
+const MODEL_URL        = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model';
+const MATCH_THRESHOLD  = 0.52;   // threshold untuk identifikasi
+const DRIVE_SCOPE      = 'https://www.googleapis.com/auth/drive.readonly';
+
+// ─── STATE ────────────────────────────────────────────────────
+let aiReady=false,gapiInited=false,gisInited=false;
+let tokenClient,accessToken=null;
+let driveFolderId=null,driveFolderName=null;
+let clusterFolderId=null,clusterFolderName=null;
+let scanningDrive=false,scanningCluster=false;
+let pickerTarget='drive'; // 'drive' | 'cluster'
+let regDescriptor=null,regImgEl=null;
+
+let db       = parse(localStorage.getItem('fid_db'))||[];
+let scans    = +localStorage.getItem('fid_scans')||0;
+let driveProc= +localStorage.getItem('fid_drive')||0;
+let lastAcc  = localStorage.getItem('fid_lastacc')||null;
+let clusters = parse(localStorage.getItem('fid_clusters'))||[];
+
+function parse(s){try{return JSON.parse(s)}catch{return null}}
+function saveDB(){localStorage.setItem('fid_db',JSON.stringify(db))}
+function saveStats(){localStorage.setItem('fid_scans',scans);localStorage.setItem('fid_drive',driveProc);localStorage.setItem('fid_lastacc',lastAcc)}
+function saveClusters(){localStorage.setItem('fid_clusters',JSON.stringify(clusters))}
+
+// ─── AI INIT ──────────────────────────────────────────────────
+async function initAI(){
+  try{
+    await Promise.all([
+      faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
+      faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+      faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+    ]);
+    aiReady=true;
+    setAI('ready','AI Siap');
+    refreshStats();
+    if(document.getElementById('btnCluster'))document.getElementById('btnCluster').disabled=(!clusterFolderId);
+    if(document.getElementById('btnScan'))document.getElementById('btnScan').disabled=(!driveFolderId);
+  }catch(e){
+    setAI('error','Gagal memuat AI');
+    toast('Gagal memuat model AI. Cek koneksi internet.','err');
+  }
+}
+function setAI(c,t){document.getElementById('aiDot').className='dot '+c;document.getElementById('aiText').textContent=t}
+
+function refreshStats(){
+  document.getElementById('sClients').textContent=db.length;
+  document.getElementById('sClusters').textContent=clusters.length;
+  document.getElementById('sScans').textContent=scans;
+  document.getElementById('sDrivePhotos').textContent=driveProc;
+  document.getElementById('sAcc').textContent=lastAcc?lastAcc+'%':'—';
+}
+
+// ─── GOOGLE AUTH ──────────────────────────────────────────────
+const configOk = GOOGLE_CLIENT_ID!=='YOUR_GOOGLE_CLIENT_ID_HERE'&&GOOGLE_API_KEY!=='YOUR_GOOGLE_API_KEY_HERE';
+
+function gapiLoaded(){
+  if(!configOk)return;
+  gapi.load('client:picker',async()=>{
+    await gapi.client.init({apiKey:GOOGLE_API_KEY,discoveryDocs:['https://www.googleapis.com/discovery/v1/apis/drive/v3/rest']});
+    gapiInited=true;maybeEnableDrive();
+  });
+}
+function gisLoaded(){
+  if(!configOk)return;
+  tokenClient=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:DRIVE_SCOPE,callback:handleToken});
+  gisInited=true;maybeEnableDrive();
+}
+function maybeEnableDrive(){
+  if(gapiInited&&gisInited)setDrive('','Drive siap — klik untuk login');
+}
+function handleToken(resp){
+  if(resp.error){toast('Gagal login Google: '+resp.error,'err');return}
+  accessToken=resp.access_token;
+  setDrive('connected','Terhubung');
+  // Show control panels
+  ['driveConnectCard','clusterConnectCard'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.style.display='none';
+  });
+  document.getElementById('driveControlPanel').style.display='block';
+  document.getElementById('clusterControlPanel').style.display='block';
+  document.getElementById('driveBadge').style.display='none';
+  if(aiReady&&driveFolderId)document.getElementById('btnScan').disabled=false;
+  if(aiReady&&clusterFolderId)document.getElementById('btnCluster').disabled=false;
+  toast('Google Drive berhasil terhubung!','ok');
+}
+function setDrive(c,t){document.getElementById('driveDot').className='dot'+(c?' '+c:'');document.getElementById('driveText').textContent=t}
+
+function connectDrive(){
+  if(!configOk){toast('Isi GOOGLE_CLIENT_ID dan GOOGLE_API_KEY terlebih dahulu.','err');return}
+  if(!gapiInited||!gisInited){toast('Library Google belum siap, coba refresh halaman.','err');return}
+  tokenClient.requestAccessToken({prompt:'consent'});
+}
+function disconnectDrive(){
+  if(accessToken)google.accounts.oauth2.revoke(accessToken,()=>{});
+  accessToken=null;driveFolderId=null;driveFolderName=null;clusterFolderId=null;clusterFolderName=null;
+  ['driveControlPanel','clusterControlPanel'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.style.display='none';
+  });
+  document.getElementById('driveConnectCard').style.display='block';
+  document.getElementById('clusterConnectCard').style.display='block';
+  document.getElementById('folderName').textContent='Belum ada folder dipilih';
+  document.getElementById('clusterFolderName').textContent='Belum ada folder dipilih';
+  document.getElementById('btnScan').disabled=true;
+  document.getElementById('btnCluster').disabled=true;
+  setDrive('','Google Drive');
+  toast('Koneksi Drive diputuskan.','ok');
+}
+
+// ─── PICKER ───────────────────────────────────────────────────
+function openPicker(target){
+  if(!accessToken){toast('Login Google Drive dulu.','err');return}
+  pickerTarget=target;
+  const view=new google.picker.DocsView(google.picker.ViewId.FOLDERS)
+    .setIncludeFolders(true).setSelectFolderEnabled(true)
+    .setMimeTypes('application/vnd.google-apps.folder');
+  new google.picker.PickerBuilder()
+    .addView(view)
+    .setOAuthToken(accessToken)
+    .setDeveloperKey(GOOGLE_API_KEY)
+    .setCallback(pickerCallback)
+    .setTitle('Pilih Folder Google Drive')
+    .build().setVisible(true);
+}
+function pickerCallback(data){
+  if(data.action!==google.picker.Action.PICKED)return;
+  const item=data.docs[0];
+  if(pickerTarget==='drive'){
+    driveFolderId=item.id;driveFolderName=item.name;
+    document.getElementById('folderName').textContent=item.name;
+    document.getElementById('btnScan').disabled=!aiReady;
+  }else{
+    clusterFolderId=item.id;clusterFolderName=item.name;
+    document.getElementById('clusterFolderName').textContent=item.name;
+    document.getElementById('btnCluster').disabled=!aiReady;
+  }
+  toast('"'+item.name+'" dipilih.','ok');
+}
+
+// ─── DRIVE API HELPERS ────────────────────────────────────────
+async function listPhotos(folderId,max,recursive){
+  const all=[];
+  await listPhotosRecursive(folderId,max,recursive,all);
+  return all.slice(0,max);
+}
+async function listPhotosRecursive(folderId,max,recursive,all){
+  if(all.length>=max)return;
+  let pt=null;
+  while(all.length<max){
+    const url=new URL('https://www.googleapis.com/drive/v3/files');
+    url.searchParams.set('q',"'"+folderId+"' in parents and trashed=false");
+    url.searchParams.set('fields','nextPageToken,files(id,name,thumbnailLink,mimeType)');
+    url.searchParams.set('pageSize','100');
+    if(pt)url.searchParams.set('pageToken',pt);
+    const res=await fetch(url.toString(),{headers:{Authorization:'Bearer '+accessToken}});
+    const data=await res.json();
+    if(data.error)throw new Error(data.error.message);
+    for(const f of (data.files||[])){
+      if(f.mimeType==='application/vnd.google-apps.folder'&&recursive){
+        await listPhotosRecursive(f.id,max,recursive,all);
+      }else if(f.mimeType&&f.mimeType.startsWith('image/')){
+        all.push(f);
+      }
+      if(all.length>=max)break;
+    }
+    pt=data.nextPageToken;if(!pt)break;
+  }
+}
+async function fetchDriveImg(fileId){
+  const res=await fetch('https://www.googleapis.com/drive/v3/files/'+fileId+'?alt=media',{headers:{Authorization:'Bearer '+accessToken}});
+  if(!res.ok)throw new Error('HTTP '+res.status);
+  return URL.createObjectURL(await res.blob());
+}
+function loadSrc(src){
+  return new Promise((res,rej)=>{const img=new Image();img.crossOrigin='anonymous';img.onload=()=>res(img);img.onerror=()=>rej(new Error('Gagal load'));img.src=src});
+}
+
+// ─── DRIVE SCAN (by registered clients) ──────────────────────
+async function startDriveScan(){
+  if(!aiReady){toast('AI belum siap.','err');return}
+  if(!accessToken){toast('Login Google Drive dulu.','err');return}
+  if(!driveFolderId){toast('Pilih folder terlebih dahulu.','err');return}
+  if(db.length===0){toast('Daftarkan minimal 1 klien terlebih dahulu.','err');return}
+  if(scanningDrive){toast('Sedang scan, harap tunggu.','err');return}
+  scanningDrive=true;
+  document.getElementById('btnScan').disabled=true;
+  document.getElementById('scanResults').innerHTML='';
+  document.getElementById('scanProgressSection').style.display='block';
+  setScanProg(0,0,'Mengambil daftar foto dari Drive...');
+  try{
+    const max=+document.getElementById('maxPhotos').value;
+    const recursive=document.getElementById('scanSubfolders').checked;
+    const photos=await listPhotos(driveFolderId,max,recursive);
+    if(photos.length===0){
+      document.getElementById('scanResults').innerHTML='<div class="empty"><div class="empty-icon">&#9711;</div>Tidak ada foto di folder ini.</div>';
+      setScanProg(0,0,'Selesai');scanningDrive=false;document.getElementById('btnScan').disabled=false;return;
+    }
+    const labeled=db.map(c=>new faceapi.LabeledFaceDescriptors(c.name+'||'+c.id,[new Float32Array(c.descriptor)]));
+    const matcher=new faceapi.FaceMatcher(labeled,MATCH_THRESHOLD);
+    const groups={};
+    db.forEach(c=>{groups[c.id]={client:c,photos:[]}});
+    groups['unknown']={client:null,photos:[]};
+    for(let i=0;i<photos.length;i++){
+      const photo=photos[i];
+      setScanProg(i+1,photos.length,(i+1)+'/'+photos.length+' — '+photo.name);
+      try{
+        const blobUrl=await fetchDriveImg(photo.id);
+        const img=await loadSrc(blobUrl);
+        const dets=await faceapi.detectAllFaces(img,new faceapi.SsdMobilenetv1Options({minConfidence:0.4})).withFaceLandmarks().withFaceDescriptors();
+        if(dets&&dets.length>0){
+          const seen=new Set();
+          for(const det of dets){
+            const best=matcher.findBestMatch(det.descriptor);
+            if(best.label==='unknown'){
+              if(!seen.has('unknown')){groups['unknown'].photos.push({id:photo.id,name:photo.name,thumb:photo.thumbnailLink,conf:0});seen.add('unknown')}
+            }else{
+              const[,cId]=best.label.split('||');
+              const conf=Math.round((1-best.distance)*100);
+              if(!seen.has(cId)){groups[cId].photos.push({id:photo.id,name:photo.name,thumb:photo.thumbnailLink,conf});seen.add(cId)}
+            }
+          }
+        }
+        URL.revokeObjectURL(blobUrl);driveProc++;
+      }catch(err){console.warn('Skip:',photo.name,err.message)}
+    }
+    saveStats();refreshStats();
+    renderScanResults(groups,photos.length);
+    setScanProg(photos.length,photos.length,'Selesai — '+photos.length+' foto diproses');
+  }catch(err){toast('Gagal scan: '+err.message,'err');console.error(err)}
+  scanningDrive=false;document.getElementById('btnScan').disabled=false;
+}
+function setScanProg(cur,tot,lbl){
+  const pct=tot>0?Math.round(cur/tot*100):0;
+  document.getElementById('scanFill').style.width=pct+'%';
+  document.getElementById('scanCount').textContent=tot>0?cur+' / '+tot:'';
+  document.getElementById('scanLog').textContent=lbl;
+}
+function renderScanResults(groups,total){
+  const matched=db.filter(c=>groups[c.id]&&groups[c.id].photos.length>0);
+  const unkn=groups['unknown'].photos;
+  const res=document.getElementById('scanResults');
+  const totalFaces=matched.reduce((s,c)=>s+groups[c.id].photos.length,0)+unkn.length;
+  let html='<div class="sec-label" style="margin-bottom:1rem">'+total+' foto diproses &middot; '+totalFaces+' foto mengandung wajah &middot; '+matched.length+' klien dikenali</div>';
+  for(const c of matched){
+    const g=groups[c.id];
+    html+='<div class="client-group"><div class="client-group-header">'
+      +(c.thumb?'<img src="'+c.thumb+'" class="client-group-avatar">'
+        :'<div class="client-group-avatar-ph">'+c.name.charAt(0)+'</div>')
+      +'<div class="client-group-info"><div class="client-group-name">'+c.name+'</div>'
+      +'<div class="client-group-meta">'+[c.project,c.phone].filter(Boolean).join(' · ')+'</div></div>'
+      +'<span class="client-group-count">'+g.photos.length+' foto</span></div>'
+      +'<div class="photo-grid">';
+    for(const p of g.photos){
+      const t=p.thumb||'';
+      html+='<div class="photo-thumb" onclick="openLightbox(\''+t+'\',\''+c.name+' — '+p.conf+'% — '+p.name.replace(/'/g,'')+'\')">'
+        +'<img src="'+t+'" loading="lazy" onerror="this.parentNode.innerHTML=\'<div class=\\\'photo-thumb-error\\\'>Gagal muat</div>\'">'
+        +'<div class="photo-conf">'+p.conf+'%</div>'
+        +'<div class="photo-name">'+p.name+'</div></div>';
+    }
+    html+='</div></div>';
+  }
+  if(unkn.length>0){
+    html+='<div class="client-group" style="border-color:rgba(248,113,113,0.2)"><div class="client-group-header">'
+      +'<div class="client-group-avatar-ph" style="color:var(--red)">?</div>'
+      +'<div class="client-group-info"><div class="client-group-name" style="color:var(--text2)">Tidak Dikenal</div>'
+      +'<div class="client-group-meta">Tidak cocok dengan klien terdaftar</div></div>'
+      +'<span class="client-group-count" style="color:var(--red);background:rgba(248,113,113,0.08);border-color:rgba(248,113,113,0.2)">'+unkn.length+' foto</span></div>'
+      +'<div class="photo-grid">';
+    for(const p of unkn){
+      const t=p.thumb||'';
+      html+='<div class="photo-thumb" onclick="openLightbox(\''+t+'\',\'Tidak Dikenal — '+p.name.replace(/'/g,'')+'\')">'
+        +'<img src="'+t+'" loading="lazy" onerror="this.parentNode.innerHTML=\'<div class=\\\'photo-thumb-error\\\'>Gagal muat</div>\'">'
+        +'<div class="photo-name">'+p.name+'</div></div>';
+    }
+    html+='</div></div>';
+  }
+  if(matched.length===0&&unkn.length===0){
+    html='<div class="empty"><div class="empty-icon">&#9678;</div>Tidak ada wajah terdeteksi di folder ini.</div>';
+  }
+  res.innerHTML=html;
+}
+
+// ─── AUTO-CLUSTER ─────────────────────────────────────────────
+async function startAutoCluster(){
+  if(!aiReady){toast('AI belum siap.','err');return}
+  if(!accessToken){toast('Login Google Drive dulu.','err');return}
+  if(!clusterFolderId){toast('Pilih folder terlebih dahulu.','err');return}
+  if(scanningCluster){toast('Sedang memproses, harap tunggu.','err');return}
+  scanningCluster=true;
+  clusters=[];saveClusters();refreshStats();
+  document.getElementById('btnCluster').disabled=true;
+  document.getElementById('clusterGrid').style.display='none';
+  document.getElementById('clusterGrid').innerHTML='';
+  document.getElementById('clusterResults').innerHTML='';
+  document.getElementById('clusterStats').style.display='none';
+  document.getElementById('clusterProgressSection').style.display='block';
+  setClusterProg(0,0,'Mengambil foto dari Drive...');
+
+  const threshold=+document.getElementById('clusterThreshold').value;
+  const max=+document.getElementById('clusterMaxPhotos').value;
+  const recursive=document.getElementById('clusterSubfolders').checked;
+
+  try{
+    const photos=await listPhotos(clusterFolderId,max,recursive);
+    if(photos.length===0){
+      document.getElementById('clusterResults').innerHTML='<div class="empty"><div class="empty-icon">&#9711;</div>Tidak ada foto di folder ini.</div>';
+      setClusterProg(0,0,'Selesai');scanningCluster=false;document.getElementById('btnCluster').disabled=false;return;
+    }
+
+    // Phase 1: collect all face descriptors
+    const allFaces=[];
+    for(let i=0;i<photos.length;i++){
+      const photo=photos[i];
+      setClusterProg(i+1,photos.length,'Mendeteksi wajah — '+photo.name);
+      try{
+        const blobUrl=await fetchDriveImg(photo.id);
+        const img=await loadSrc(blobUrl);
+        const dets=await faceapi.detectAllFaces(img,new faceapi.SsdMobilenetv1Options({minConfidence:0.42})).withFaceLandmarks().withFaceDescriptors();
+        if(dets&&dets.length>0){
+          // Crop each face thumbnail
+          for(const det of dets){
+            const box=det.detection.box;
+            const canvas=document.createElement('canvas');
+            const pad=Math.floor(Math.max(box.width,box.height)*0.3);
+            const sx=Math.max(0,box.x-pad),sy=Math.max(0,box.y-pad);
+            const sw=Math.min(img.width-sx,box.width+pad*2);
+            const sh=Math.min(img.height-sy,box.height+pad*2);
+            canvas.width=80;canvas.height=80;
+            canvas.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,80,80);
+            allFaces.push({
+              descriptor:Array.from(det.descriptor),
+              photoId:photo.id,
+              photoName:photo.name,
+              photoThumb:photo.thumbnailLink,
+              faceThumb:canvas.toDataURL('image/jpeg',0.75)
+            });
+          }
+        }
+        URL.revokeObjectURL(blobUrl);driveProc++;
+      }catch(err){console.warn('Skip:',photo.name,err.message)}
+    }
+
+    // Phase 2: greedy clustering
+    document.getElementById('clusterLabel').textContent='Mengelompokkan wajah...';
+    const rawClusters=greedyCluster(allFaces,threshold);
+
+    // Filter: cluster harus punya minimal 1 foto
+    const validClusters=rawClusters.filter(c=>c.faces.length>=1);
+    // Sort by size desc
+    validClusters.sort((a,b)=>b.faces.length-a.faces.length);
+
+    clusters=validClusters.map((c,i)=>({
+      id:'cl_'+(Date.now()+i),
+      name:'',
+      saved:false,
+      faces:c.faces, // [{faceThumb,photoId,photoName,photoThumb}]
+      centroid:c.centroid
+    }));
+    saveClusters();refreshStats();
+    saveStats();refreshStats();
+
+    // Render
+    document.getElementById('clusterProgressSection').style.display='none';
+    const totalPhotosWithFace=new Set(allFaces.map(f=>f.photoId)).size;
+    document.getElementById('clusterSummary').innerHTML=
+      '<strong>&#10003; Auto-Cluster Selesai</strong> &mdash; '
+      +photos.length+' foto diproses &middot; '
+      +allFaces.length+' wajah ditemukan &middot; '
+      +'<strong style="color:var(--purple)">'+clusters.length+' orang terdeteksi</strong>';
+    document.getElementById('clusterStats').style.display='block';
+    document.getElementById('clusterResults').innerHTML='';
+    renderClusterGrid();
+
+  }catch(err){
+    toast('Gagal auto-cluster: '+err.message,'err');
+    console.error(err);
+    document.getElementById('clusterProgressSection').style.display='none';
+  }
+  scanningCluster=false;
+  document.getElementById('btnCluster').disabled=false;
+}
+
+function greedyCluster(faces,threshold){
+  const rawClusters=[];
+  for(const face of faces){
+    const desc=new Float32Array(face.descriptor);
+    let assigned=false;
+    for(const cl of rawClusters){
+      const dist=faceapi.euclideanDistance(desc,new Float32Array(cl.centroid));
+      if(dist<threshold){
+        cl.faces.push(face);
+        // Update centroid (running average)
+        const n=cl.faces.length;
+        cl.centroid=cl.centroid.map((v,i)=>(v*(n-1)+face.descriptor[i])/n);
+        assigned=true;break;
+      }
+    }
+    if(!assigned){
+      rawClusters.push({centroid:Array.from(desc),faces:[face]});
+    }
+  }
+  return rawClusters;
+}
+
+function renderClusterGrid(){
+  const grid=document.getElementById('clusterGrid');
+  if(clusters.length===0){
+    document.getElementById('clusterResults').innerHTML='<div class="empty"><div class="empty-icon">&#9678;</div>Tidak ada wajah yang bisa dikelompokkan.</div>';
+    return;
+  }
+  grid.style.display='grid';
+  grid.innerHTML=clusters.map((cl,idx)=>{
+    // Unique photos in this cluster
+    const uniquePhotos=[...new Map(cl.faces.map(f=>[f.photoId,f])).values()];
+    // Face thumbnails (max 5)
+    const faceThumbs=cl.faces.slice(0,5);
+    const extraFaces=cl.faces.length>5?cl.faces.length-5:0;
+    const savedStyle=cl.saved?'border-color:rgba(74,222,128,0.35)':'';
+    return `
+    <div class="cluster-card" id="cc_${cl.id}" style="${savedStyle}">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem">
+        <span class="badge badge-cluster">Orang ${idx+1}</span>
+        <span style="font-size:0.68rem;color:var(--text3)">${uniquePhotos.length} foto · ${cl.faces.length} wajah</span>
+      </div>
+      <div class="cluster-face-strip">
+        ${faceThumbs.map(f=>'<div class="cluster-face"><img src="'+f.faceThumb+'" alt="wajah" onerror="this.style.display=\'none\'"></div>').join('')}
+        ${extraFaces>0?'<div class="cluster-face cluster-face-more">+'+extraFaces+'</div>':''}
+      </div>
+      <div class="cluster-photos-row">
+        ${uniquePhotos.slice(0,6).map(f=>'<div class="cluster-mini-thumb" onclick="openLightbox(\''+f.photoThumb+'\',\'Orang '+(idx+1)+' — '+f.photoName.replace(/'/g,'')+'\')"><img src="'+f.photoThumb+'" loading="lazy" onerror="this.parentNode.style.display=\'none\'"></div>').join('')}
+      </div>
+      ${cl.saved
+        ?`<div class="cluster-saved-badge"><svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Disimpan sebagai: <strong style="color:var(--text)">${cl.name||'Klien'}</strong></div>`
+        :`<div class="cluster-name-row">
+          <input type="text" placeholder="Nama orang ini..." id="cin_${cl.id}" value="${cl.name||''}">
+          <button class="btn btn-sm btn-primary" onclick="saveClusterAsClient('${cl.id}')">Simpan</button>
+        </div>`
+      }
+    </div>`;
+  }).join('');
+}
+
+function saveClusterAsClient(cid){
+  const cl=clusters.find(c=>c.id===cid);
+  if(!cl)return;
+  const input=document.getElementById('cin_'+cid);
+  const name=input?input.value.trim():'';
+  if(!name){toast('Masukkan nama terlebih dahulu.','err');return}
+  // Use centroid as descriptor
+  const descriptor=cl.centroid;
+  // Use first face thumb as avatar
+  const thumb=cl.faces[0]&&cl.faces[0].faceThumb?cl.faces[0].faceThumb:'';
+  db.push({
+    id:Date.now().toString(),
+    name,
+    project:'',phone:'',note:'Auto-cluster',
+    thumb,
+    descriptor,
+    date:new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'})
+  });
+  saveDB();
+  cl.name=name;cl.saved=true;
+  saveClusters();refreshStats();
+  renderClusterGrid();
+  toast('"'+name+'" berhasil disimpan ke database!','ok');
+}
+
+function setClusterProg(cur,tot,lbl){
+  const pct=tot>0?Math.round(cur/tot*100):0;
+  document.getElementById('clusterFill').style.width=pct+'%';
+  document.getElementById('clusterCount').textContent=tot>0?cur+' / '+tot:'';
+  document.getElementById('clusterLog').textContent=lbl;
+}
+
+// ─── REGISTRATION ─────────────────────────────────────────────
+async function onRegFile(e){
+  const file=e.target.files[0];if(!file)return;
+  if(!aiReady){toast('Model AI belum siap.','err');return}
+  const box=document.getElementById('regImgBox'),ovl=document.getElementById('regOverlay');
+  const sec=document.getElementById('regPreviewSection'),st=document.getElementById('regStatus');
+  sec.style.display='block';regDescriptor=null;
+  document.getElementById('btnSave').disabled=true;
+  document.getElementById('regHint').textContent='Memproses...';
+  st.innerHTML='';
+  const img=await loadFile(file);regImgEl=img;
+  box.innerHTML='';box.appendChild(img);ovl.style.display='flex';box.appendChild(ovl);
+  const canvas=faceapi.createCanvasFromMedia(img);
+  canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
+  box.appendChild(canvas);
+  try{
+    const det=await faceapi.detectSingleFace(img,new faceapi.SsdMobilenetv1Options({minConfidence:0.45})).withFaceLandmarks().withFaceDescriptor();
+    ovl.style.display='none';
+    if(!det){
+      st.innerHTML='<span style="color:var(--red)">&#10007; Wajah tidak terdeteksi. Coba foto yang lebih jelas.</span>';
+      document.getElementById('regHint').textContent='Upload foto lain dengan wajah yang lebih jelas.';return;
+    }
+    const dims=faceapi.matchDimensions(canvas,img,true);
+    faceapi.draw.drawDetections(canvas,faceapi.resizeResults(det,dims));
+    faceapi.draw.drawFaceLandmarks(canvas,faceapi.resizeResults(det,dims));
+    regDescriptor=det.descriptor;
+    const conf=Math.round(det.detection.score*100);
+    st.innerHTML='<span style="color:var(--green)">&#10003; Wajah terdeteksi &mdash; kepercayaan '+conf+'%</span>';
+    document.getElementById('btnSave').disabled=false;
+    document.getElementById('regHint').textContent='Isi nama klien lalu klik Simpan ke Database.';
+  }catch(err){
+    ovl.style.display='none';
+    st.innerHTML='<span style="color:var(--red)">&#10007; Gagal memproses gambar.</span>';
+    console.error(err);
+  }
+}
+
+function saveClient(){
+  const name=document.getElementById('fName').value.trim();
+  if(!name){toast('Nama klien wajib diisi.','err');return}
+  if(!regDescriptor){toast('Belum ada wajah terdeteksi.','err');return}
+  const project=document.getElementById('fProject').value.trim();
+  const phone=document.getElementById('fPhone').value.trim();
+  const note=document.getElementById('fNote').value.trim();
+  let thumb='';
+  if(regImgEl){const c=document.createElement('canvas');c.width=80;c.height=80;c.getContext('2d').drawImage(regImgEl,0,0,80,80);thumb=c.toDataURL('image/jpeg',0.7)}
+  db.push({id:Date.now().toString(),name,project,phone,note,thumb,descriptor:Array.from(regDescriptor),date:new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'})});
+  saveDB();refreshStats();
+  toast('"'+name+'" berhasil didaftarkan!','ok');
+  regDescriptor=null;regImgEl=null;
+  ['fName','fProject','fPhone','fNote','regInput'].forEach(id=>{document.getElementById(id).value=''});
+  document.getElementById('regPreviewSection').style.display='none';
+  document.getElementById('regStatus').innerHTML='';
+  document.getElementById('btnSave').disabled=true;
+  document.getElementById('regHint').textContent='Upload foto terlebih dahulu.';
+}
+
+// ─── IDENTIFICATION ───────────────────────────────────────────
+async function onIdFile(e){
+  const file=e.target.files[0];if(!file)return;
+  if(!aiReady){toast('Model AI belum siap.','err');return}
+  if(db.length===0){toast('Belum ada klien terdaftar.','err');return}
+  const box=document.getElementById('idImgBox'),ovl=document.getElementById('idOverlay');
+  const sec=document.getElementById('idPreviewSection'),res=document.getElementById('idResults');
+  sec.style.display='block';res.innerHTML='';
+  const img=await loadFile(file);
+  box.innerHTML='';box.appendChild(img);ovl.style.display='flex';box.appendChild(ovl);
+  const canvas=faceapi.createCanvasFromMedia(img);
+  canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
+  box.appendChild(canvas);
+  try{
+    const labeled=db.map(c=>new faceapi.LabeledFaceDescriptors(c.name+'||'+c.id,[new Float32Array(c.descriptor)]));
+    const matcher=new faceapi.FaceMatcher(labeled,MATCH_THRESHOLD);
+    const dets=await faceapi.detectAllFaces(img,new faceapi.SsdMobilenetv1Options({minConfidence:0.4})).withFaceLandmarks().withFaceDescriptors();
+    ovl.style.display='none';scans++;
+    if(!dets||dets.length===0){
+      res.innerHTML='<div class="empty"><div class="empty-icon">&#9711;</div>Tidak ada wajah terdeteksi dalam foto ini.</div>';
+      saveStats();refreshStats();return;
+    }
+    const dims=faceapi.matchDimensions(canvas,img,true);
+    faceapi.draw.drawDetections(canvas,faceapi.resizeResults(dets,dims));
+    faceapi.draw.drawFaceLandmarks(canvas,faceapi.resizeResults(dets,dims));
+    let html='<div class="sec-label">'+dets.length+' wajah ditemukan</div><div class="results">';
+    let accTotal=0,accCount=0;
+    for(const det of dets){
+      const best=matcher.findBestMatch(det.descriptor);
+      const isUnknown=best.label==='unknown';
+      const conf=Math.round((1-best.distance)*100);
+      if(!isUnknown){
+        accTotal+=conf;accCount++;
+        const[cName,cId]=best.label.split('||');
+        const client=db.find(c=>c.id===cId);
+        const bCls=conf>=82?'badge-high':conf>=66?'badge-mid':'badge-low';
+        const bTxt=conf>=82?'Sangat Yakin':conf>=66?'Kemungkinan':'Kurang Pasti';
+        html+='<div class="match-card"><div class="match-head">'
+          +(client&&client.thumb?'<img src="'+client.thumb+'" class="match-avatar">'
+            :'<div class="match-avatar-ph">'+cName.charAt(0)+'</div>')
+          +'<div class="match-info"><div class="match-name">'+cName+'</div>'
+          +'<div class="match-meta">'+[client&&client.project,client&&client.date].filter(Boolean).join(' · ')+'</div></div>'
+          +'<span class="badge '+bCls+'">'+bTxt+'</span></div>'
+          +'<div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:'+conf+'%"></div></div><span class="bar-pct">'+conf+'%</span></div>'
+          +(client&&client.phone?'<div style="margin-top:0.5rem;font-size:0.7rem;color:var(--text3)">WA: '+client.phone+'</div>':'')
+          +'</div>';
+      }else{
+        html+='<div class="match-card" style="border-color:rgba(248,113,113,0.15)"><div class="match-head">'
+          +'<div class="match-avatar-ph">?</div>'
+          +'<div class="match-info"><div class="match-name" style="color:var(--text2);font-size:1rem">Tidak Dikenal</div>'
+          +'<div class="match-meta">Tidak cocok dengan klien terdaftar</div></div>'
+          +'<span class="badge badge-unknown">Unknown</span></div></div>';
+      }
+    }
+    html+='</div>';
+    if(accCount>0)lastAcc=Math.round(accTotal/accCount);
+    saveStats();refreshStats();
+    res.innerHTML=html;
+  }catch(err){
+    ovl.style.display='none';
+    res.innerHTML='<div class="empty" style="color:var(--red)">Gagal memproses identifikasi.</div>';
+    console.error(err);
+  }
+}
+
+// ─── DATABASE MANAGEMENT ──────────────────────────────────────
+function renderClientList(){
+  const wrap=document.getElementById('clientListWrap');
+  if(db.length===0){wrap.innerHTML='<div class="empty"><div class="empty-icon">&#9678;</div>Belum ada klien terdaftar.</div>';return}
+  wrap.innerHTML='<div class="client-list">'+db.map(c=>
+    '<div class="client-row">'
+    +(c.thumb?'<img src="'+c.thumb+'" class="client-thumb">'
+      :'<div class="client-thumb-ph">'+c.name.charAt(0)+'</div>')
+    +'<div class="client-details"><div class="client-name">'+c.name+'</div>'
+    +'<div class="client-sub">'+[c.project,c.date].filter(Boolean).join(' · ')+'</div></div>'
+    +'<button class="del-btn" onclick="delClient(\''+c.id+'\')">&#10005;</button></div>'
+  ).join('')+'</div>';
+}
+function delClient(id){
+  if(!confirm('Hapus klien ini?'))return;
+  db=db.filter(c=>c.id!==id);saveDB();refreshStats();renderClientList();toast('Klien dihapus.','ok');
+}
+function clearAll(){
+  if(!confirm('Hapus SEMUA klien dan cluster?'))return;
+  db=[];clusters=[];saveDB();saveClusters();refreshStats();renderClientList();toast('Semua data dihapus.','ok');
+}
+function exportJSON(){
+  const data={clients:db,clusters:clusters};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download='dhi-face-id-backup.json';a.click();
+  toast('Data berhasil di-export.','ok');
+}
+function importJSON(e){
+  const file=e.target.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      // Support both old format (array) and new format {clients,clusters}
+      const clientData=Array.isArray(data)?data:(data.clients||[]);
+      const clusterData=Array.isArray(data)?[]:(data.clusters||[]);
+      const existC=new Set(db.map(c=>c.id));let addedC=0;
+      clientData.filter(c=>c.name&&c.descriptor).forEach(c=>{if(!existC.has(c.id)){db.push(c);addedC++}});
+      const existCl=new Set(clusters.map(c=>c.id));let addedCl=0;
+      clusterData.forEach(c=>{if(!existCl.has(c.id)){clusters.push(c);addedCl++}});
+      saveDB();saveClusters();refreshStats();renderClientList();
+      toast(addedC+' klien & '+addedCl+' cluster diimport.','ok');
+    }catch{toast('File JSON tidak valid.','err')}
+  };
+  r.readAsText(file);e.target.value='';
+}
+
+// ─── UTILS ────────────────────────────────────────────────────
+function loadFile(file){
+  return new Promise(res=>{
+    const r=new FileReader();
+    r.onload=e=>{const img=new Image();img.src=e.target.result;img.style.cssText='width:100%;max-height:340px;object-fit:contain;display:block;';img.onload=()=>res(img)};
+    r.readAsDataURL(file);
+  });
+}
+function openLightbox(src,info){
+  if(!src)return;
+  document.getElementById('lbImg').src=src;
+  document.getElementById('lbInfo').textContent=info;
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox(){document.getElementById('lightbox').classList.remove('open')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLightbox()});
+
+function goTab(name,btn){
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='manage')renderClientList();
+  if(name==='cluster'&&clusters.length>0)renderClusterGrid();
+}
+
+function toast(msg,type='ok'){
+  const cont=document.getElementById('toasts');
+  const icons={ok:'&#10003;',err:'&#10007;'};
+  const colors={ok:'var(--green)',err:'var(--red)'};
+  const el=document.createElement('div');
+  el.className='toast toast-'+type;
+  el.innerHTML='<span class="t-icon" style="color:'+colors[type]+'">'+icons[type]+'</span>'+msg;
+  cont.appendChild(el);
+  setTimeout(()=>{el.style.cssText='opacity:0;transition:opacity 0.3s;';setTimeout(()=>el.remove(),300)},3500);
+}
+
+// ─── DRAG & DROP ──────────────────────────────────────────────
+['regZone','idZone'].forEach(id=>{
+  const el=document.getElementById(id);
+  el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('over')});
+  el.addEventListener('dragleave',()=>el.classList.remove('over'));
+  el.addEventListener('drop',e=>{
+    e.preventDefault();el.classList.remove('over');
+    const f=e.dataTransfer.files[0];if(!f)return;
+    const dt=new DataTransfer();dt.items.add(f);
+    if(id==='regZone'){document.getElementById('regInput').files=dt.files;onRegFile({target:{files:dt.files}})}
+    else{document.getElementById('idInput').files=dt.files;onIdFile({target:{files:dt.files}})}
+  });
+});
+
+// ─── BOOT ─────────────────────────────────────────────────────
+refreshStats();
+initAI();
+if(!configOk){
+  setDrive('error','Perlu dikonfigurasi');
+  document.getElementById('driveBadge').style.display='inline-flex';
+  document.getElementById('driveSetupNotice').style.display='block';
+}
+</script>
+</body>
+</html>
